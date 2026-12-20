@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Denní kalkulačka spokojenosti</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        sand: {
+                            50: '#FAF9F6',
+                            100: '#F3F1EC',
+                            200: '#E7E4DC',
+                            300: '#D5D0C5',
+                        },
+                        sage: {
+                            50: '#F2F7F4',
+                            100: '#DFECE4',
+                            500: '#4F7D63',
+                            600: '#3E654F',
+                            700: '#31503E',
+                        },
+                        slatecalm: {
+                            50: '#F3F6F8',
+                            100: '#E3E9EE',
+                            500: '#5C7285',
+                            600: '#485B6B',
+                        },
+                        terra: {
+                            50: '#FDF5F2',
+                            100: '#F9E5DE',
+                            500: '#C86D51',
+                            600: '#B0593E',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Vlastní jemné styly pro posuvníky (range input) */
+        input[type="range"].calm-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 9999px;
+            background: #E7E4DC;
+            outline: none;
+            transition: background 0.2s ease;
+        }
+
+        input[type="range"].calm-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #4F7D63;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(49, 80, 62, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.15s ease;
+        }
+
+        input[type="range"].calm-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #3E654F;
+            box-shadow: 0 3px 10px rgba(49, 80, 62, 0.35);
+        }
+
+        input[type="range"].calm-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #4F7D63;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(49, 80, 62, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.2s ease;
+        }
+
+        input[type="range"].calm-slider::-moz-range-thumb:hover {
+            transform: scale(1.1);
+            background: #3E654F;
+        }
+
+        /* Plynulý přechod pro SVG kruh a progress bary */
+        .smooth-transition {
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Jemný scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF9F6;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D5D0C5;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #B8B2A6;
+        }
+    </style>
+</head>
+<body class="bg-sand-50 text-stone-800 antialiased min-h-screen selection:bg-sage-100 selection:text-sage-700">
+
+    <!-- Toast notifikace (místo alertu) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-stone-800 text-white px-5 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+        <svg class="w-4 h-4 text-sage-100 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span id="toast-message">Hotovo</span>
+    </div>
+
+    <!-- Hlavička -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-sand-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-sage-50 border border-sage-100 flex items-center justify-center text-sage-600 shrink-0">
+                    <!-- Jemná přírodní ikona -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-stone-800">Denní kalkulačka spokojenosti</h1>
+                    <p id="current-date" class="text-xs sm:text-sm text-stone-500 capitalize">Načítání data...</p>
+                </div>
+            </div>
+
+            <!-- Mobilní rychlý přehled skóre v hlavičce -->
+            <div class="flex items-center justify-between sm:justify-end gap-3 pt-1 sm:pt-0 border-t sm:border-t-0 border-sand-100">
+                <div class="flex items-center gap-2 lg:hidden bg-sand-100 px-3 py-1.5 rounded-xl">
+                    <span class="text-xs text-stone-500">Skóre:</span>
+                    <span id="mobile-header-score" class="text-sm font-bold text-sage-700">60 / 100</span>
+                    <span class="text-stone-300">|</span>
+                    <span id="mobile-header-scale" class="text-xs font-semibold text-stone-700">5,5 / 10</span>
+                </div>
+                <button onclick="resetSliders()" class="text-xs sm:text-sm font-medium text-stone-500 hover:text-stone-800 px-3 py-1.5 rounded-xl hover:bg-sand-100 transition-colors flex items-center gap-1.5" title="Vrátit všechny posuvníky na výchozí hodnotu 3">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span>Resetovat</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavní obsah -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- LEVÝ SLOUPEC: 20 otázek ve 4 oblastech -->
+            <div class="lg:col-span-7 space-y-6">
+                <!-- Úvodní vysvětlení škály -->
+                <div class="bg-white rounded-3xl border border-sand-200 p-5 shadow-sm">
+                    <p class="text-sm text-stone-600 leading-relaxed mb-3">
+                        Ohodnoť každé tvrzení podle toho, jak ses dnes cítil(a) na škále <strong>1 až 5</strong>. Můžeš táhnout posuvníkem nebo rovnou klepnout na číslo.
+                    </p>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded-lg bg-sand-100 text-stone-600"><strong>1</strong> Rozhodně ne</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-sand-100 text-stone-600"><strong>2</strong> Spíše ne</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-sand-100 text-stone-600"><strong>3</strong> Tak napůl / Neutrálně</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-sand-100 text-stone-600"><strong>4</strong> Spíše ano</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-sand-100 text-stone-600"><strong>5</strong> Rozhodně ano</span>
+                    </div>
+                </div>
+
+                <!-- Kontejner pro dynamicky vygenerované sekce s otázkami -->
+                <div id="questions-container" class="space-y-6">
+                    <!-- Naplní JavaScript -->
+                </div>
+
+                <!-- Poznámka k dnešku -->
+                <div class="bg-white rounded-3xl border border-sand-200 p-5 sm:p-6 shadow-sm">
+                    <label for="daily-note" class="block text-sm font-semibold text-stone-800 mb-1.5">
+                        Krátká poznámka k dnešku <span class="font-normal text-stone-400">(volitelné)</span>
+                    </label>
+                    <p class="text-xs text-stone-500 mb-3">Co dnes nejvíc ovlivnilo tvou náladu, energii nebo celkový pocit ze dne?</p>
+                    <textarea id="daily-note" rows="3" placeholder="Např. Kvalitní spánek a běh venku mi zvedly energii, odpoledne mě trochu rozhodila práce..." class="w-full rounded-2xl border border-sand-200 bg-sand-50/50 px-4 py-3 text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-sage-500/30 focus:border-sage-500 transition-all resize-y"></textarea>
+                </div>
+            </div>
+
+            <!-- PRAVÝ SLOUPEC: Živý výsledek (sticky na desktopu) -->
+            <aside class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+                
+                <!-- Karta celkového skóre -->
+                <div class="bg-white rounded-3xl border border-sand-200 p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base font-semibold text-stone-800">Výsledek dnešního dne</h2>
+                        <span id="band-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-slatecalm-50 text-slatecalm-600 border border-slatecalm-100">
+                            5–6 / 10
+                        </span>
+                    </div>
+
+                    <!-- Kruhový indikátor + Přepočet -->
+                    <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-6 mb-5">
+                        <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+                            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                                <!-- Pozadí kruhu -->
+                                <circle cx="60" cy="60" r="52" fill="none" stroke="#F3F1EC" stroke-width="10"></circle>
+                                <!-- Aktivní progress kruh -->
+                                <circle id="score-ring" cx="60" cy="60" r="52" fill="none" stroke="#5C7285" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.72" stroke-dashoffset="130.69" class="smooth-transition"></circle>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                <span id="total-score" class="text-3xl font-bold tracking-tight text-stone-800">60</span>
+                                <span class="text-xs text-stone-400 font-medium">ze 100 bodů</span>
+                            </div>
+                        </div>
+
+                        <div class="text-center sm:text-left lg:text-center xl:text-left flex-1">
+                            <div class="inline-flex items-baseline gap-1.5 mb-1">
+                                <span id="exact-scale" class="text-2xl font-bold text-stone-800">5,5</span>
+                                <span class="text-sm text-stone-400 font-medium">/ 10 přesně</span>
+                            </div>
+                            <h3 id="band-title" class="text-sm font-semibold text-stone-800 mb-1">Průměrný nebo rozporuplný den</h3>
+                            <p id="band-desc" class="text-xs text-stone-500 leading-relaxed">
+                                Něco se povedlo, ale jiná oblast tě stáhla dolů.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Akční tlačítka -->
+                    <div class="grid grid-cols-2 gap-3 pt-4 border-t border-sand-100">
+                        <button onclick="saveToday()" class="w-full py-2.5 px-4 rounded-2xl bg-sage-500 hover:bg-sage-600 active:scale-[0.98] text-white text-sm font-medium transition-all flex items-center justify-center gap-2 shadow-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
+                            </svg>
+                            <span>Uložit dnešek</span>
+                        </button>
+                        <button onclick="copySummary()" class="w-full py-2.5 px-4 rounded-2xl bg-sand-100 hover:bg-sand-200 active:scale-[0.98] text-stone-700 text-sm font-medium transition-all flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                            </svg>
+                            <span id="copy-btn-text">Zkopírovat souhrn</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Karta rozpadu podle 4 oblastí + Pavoučí graf -->
+                <div class="bg-white rounded-3xl border border-sand-200 p-6 shadow-sm">
+                    <h2 class="text-base font-semibold text-stone-800 mb-4">Rozpad podle oblastí</h2>
+
+                    <!-- Progress bary jednotlivých oblastí -->
+                    <div id="areas-breakdown" class="space-y-4 mb-6">
+                        <!-- Naplní JavaScript -->
+                    </div>
+
+                    <!-- SVG Pavoučí (radarový) graf -->
+                    <div class="pt-4 border-t border-sand-100">
+                        <p class="text-xs font-medium text-stone-400 text-center mb-2">Rovnováha 4 oblastí (5–25 b.)</p>
+                        <div class="flex justify-center">
+                            <svg id="radar-chart" viewBox="0 0 260 220" class="w-full max-w-[260px] h-auto overflow-visible">
+                                <!-- Podkladové mřížky (kosočtverce pro 25%, 50%, 75%, 100%) -->
+                                <polygon points="130,30 210,110 130,190 50,110" fill="#FAF9F6" stroke="#E7E4DC" stroke-width="1"></polygon>
+                                <polygon points="130,50 190,110 130,170 70,110" fill="none" stroke="#E7E4DC" stroke-width="1" stroke-dasharray="3 3"></polygon>
+                                <polygon points="130,70 170,110 130,150 90,110" fill="none" stroke="#E7E4DC" stroke-width="1" stroke-dasharray="3 3"></polygon>
+                                <polygon points="130,90 150,110 130,130 110,110" fill="none" stroke="#E7E4DC" stroke-width="1"></polygon>
+                                
+                                <!-- Osy -->
+                                <line x1="130" y1="30" x2="130" y2="190" stroke="#E7E4DC" stroke-width="1"></line>
+                                <line x1="50" y1="110" x2="210" y2="110" stroke="#E7E4DC" stroke-width="1"></line>
+
+                                <!-- Dynamický datový polygon -->
+                                <polygon id="radar-polygon" points="130,62 178,110 130,158 82,110" fill="rgba(79, 125, 99, 0.22)" stroke="#4F7D63" stroke-width="2.2" stroke-linejoin="round" class="smooth-transition"></polygon>
+
+                                <!-- Body na vrcholech -->
+                                <circle id="radar-dot-0" cx="130" cy="62" r="4" fill="#4F7D63" stroke="#FFFFFF" stroke-width="1.5" class="smooth-transition"></circle>
+                                <circle id="radar-dot-1" cx="178" cy="110" r="4" fill="#4F7D63" stroke="#FFFFFF" stroke-width="1.5" class="smooth-transition"></circle>
+                                <circle id="radar-dot-2" cx="130" cy="158" r="4" fill="#4F7D63" stroke="#FFFFFF" stroke-width="1.5" class="smooth-transition"></circle>
+                                <circle id="radar-dot-3" cx="82" cy="110" r="4" fill="#4F7D63" stroke="#FFFFFF" stroke-width="1.5" class="smooth-transition"></circle>
+
+                                <!-- Popisky os -->
+                                <text x="130" y="18" text-anchor="middle" class="text-[11px] font-semibold fill-stone-600">Tělo</text>
+                                <text x="218" y="114" text-anchor="start" class="text-[11px] font-semibold fill-stone-600">Emoce</text>
+                                <text x="130" y="208" text-anchor="middle" class="text-[11px] font-semibold fill-stone-600">Smysl</text>
+                                <text x="42" y="114" text-anchor="end" class="text-[11px] font-semibold fill-stone-600">Vztahy</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historie posledních dní (localStorage) -->
+                <div class="bg-white rounded-3xl border border-sand-200 p-6 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-semibold text-stone-800">Historie posledních dní</h2>
+                        <span id="history-count" class="text-xs text-stone-400">0 záznamů</span>
+                    </div>
+                    <div id="history-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                        <!-- Naplní JavaScript -->
+                    </div>
+                </div>
+
+            </aside>
+        </div>
+    </main>
+
+    <!-- Patička -->
+    <footer class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs text-stone-400">
+        Data se ukládají pouze lokálně v tvém prohlížeči.
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. DATA: Přesné znění 20 otázek a 4 oblastí
+        // =========================================================================
+        const SCALE_LABELS = {
+            1: "Rozhodně ne",
+            2: "Spíše ne",
+            3: "Tak napůl / Neutrálně",
+            4: "Spíše ano",
+            5: "Rozhodně ano"
+        };
+
+        const AREAS = [
+            {
+                id: 0,
+                title: "Tělo a energie",
+                shortTitle: "Tělo",
+                icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>`,
+                questions: [
+                    { id: 1, text: "Spal jsem dostatečně a ráno jsem se cítil alespoň trochu odpočatý." },
+                    { id: 2, text: "Během dne jsem měl dost fyzické energie na běžné fungování." },
+                    { id: 3, text: "Dopřál jsem tělu pohyb, sport nebo pobyt na čerstvém vzduchu." },
+                    { id: 4, text: "Fyzicky jsem se dnes cítil dobře (bez výrazné únavy, bolesti nebo vyčerpání)." },
+                    { id: 5, text: "Jedl a pil jsem dnes tak, že to mému tělu spíš prospělo." }
+                ]
+            },
+            {
+                id: 1,
+                title: "Emoce a vnitřní klid",
+                shortTitle: "Emoce",
+                icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>`,
+                questions: [
+                    { id: 6, text: "Během dne u mě převažoval spíš klid než stres nebo napětí." },
+                    { id: 7, text: "Zažil jsem dnes alespoň jeden moment upřímné radosti, úlevy nebo hezkého pocitu." },
+                    { id: 8, text: "Moje nálada byla dnes celkově stabilní, bez většího smutku nebo propadů." },
+                    { id: 9, text: "Cítil jsem se dnes sám se sebou v pohodě (bez pocitu nedostatečnosti nebo silné sebekritiky)." },
+                    { id: 10, text: "Drobné nepříjemnosti jsem dnes dokázal vzít s nadhledem, aniž by mi zkazily den." }
+                ]
+            },
+            {
+                id: 2,
+                title: "Smysl, pokrok a rovnováha",
+                shortTitle: "Smysl",
+                icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`,
+                questions: [
+                    { id: 11, text: "Udělal jsem dnes alespoň jednu věc, která mi přišla smysluplná nebo mě posunula dál." },
+                    { id: 12, text: "Jsem spokojený s tím, jak jsem dnes naložil se svým časem." },
+                    { id: 13, text: "Měl jsem pocit, že mám den pod kontrolou a nevláčejí mě jen vnější okolnosti." },
+                    { id: 14, text: "Dokázal jsem se alespoň část dne dobře soustředit na to, co jsem dělal." },
+                    { id: 15, text: "Den měl rozumnou rovnováhu mezi povinnostmi a odpočinkem." }
+                ]
+            },
+            {
+                id: 3,
+                title: "Vztahy, prostor pro sebe a výhled",
+                shortTitle: "Vztahy",
+                icon: `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>`,
+                questions: [
+                    { id: 16, text: "Měl jsem dnes příjemný nebo naplňující kontakt s někým, na kom mi záleží." },
+                    { id: 17, text: "V dnešních interakcích s lidmi jsem se cítil dobře a přirozeně." },
+                    { id: 18, text: "Našel jsem si dnes kvalitní čas jen pro sebe (koníček, klid, vypnutí hlavy)." },
+                    { id: 19, text: "Z dnešního dne si odnáším celkově dobrý pocit a nelituji toho, jak proběhl." },
+                    { id: 20, text: "Na zítřek se dívám s klidem nebo se na něco těším." }
+                ]
+            }
+        ];
+
+        // Stav odpovědí (výchozí hodnota 3 pro všechny otázky 1..20)
+        const answers = {};
+        for (let i = 1; i <= 20; i++) {
+            answers[i] = 3;
+        }
+
+        const STORAGE_KEY = 'denni_kalkulacka_spokojenosti_historie_v1';
+
+        // =========================================================================
+        // 2. VYKRESLENÍ OTÁZEK
+        // =========================================================================
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+
+            AREAS.forEach((area, areaIdx) => {
+                const section = document.createElement('section');
+                section.className = 'bg-white rounded-3xl border border-sand-200 p-5 sm:p-6 shadow-sm';
+
+                let questionsHtml = '';
+                area.questions.forEach((q) => {
+                    const val = answers[q.id];
+                    questionsHtml += `
+                        <div class="py-4 first:pt-2 last:pb-0 border-b border-sand-100 last:border-b-0">
+                            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
+                                <label for="slider-${q.id}" class="text-sm font-medium text-stone-700 leading-snug pr-2">
+                                    <span class="text-stone-400 font-normal mr-1">${q.id}.</span>${q.text}
+                                </label>
+                                <div class="inline-flex items-center gap-1.5 self-start shrink-0 px-2.5 py-1 rounded-xl bg-sand-100 text-xs font-medium text-stone-700">
+                                    <span id="val-num-${q.id}" class="font-bold text-sage-700">${val}</span>
+                                    <span class="text-stone-300">·</span>
+                                    <span id="val-label-${q.id}">${SCALE_LABELS[val]}</span>
+                                </div>
+                            </div>
+
+                            <!-- Posuvník -->
+                            <div class="px-0.5 mb-2.5">
+                                <input 
+                                    type="range" 
+                                    id="slider-${q.id}" 
+                                    min="1" 
+                                    max="5" 
+                                    step="1" 
+                                    value="${val}" 
+                                    class="calm-slider"
+                                    oninput="updateAnswer(${q.id}, this.value)"
+                                    aria-label="Otázka ${q.id}"
+                                >
+                            </div>
+
+                            <!-- Klikatelné rychlé volby 1-5 pod posuvníkem -->
+                            <div class="grid grid-cols-5 gap-1.5">
+                                ${[1, 2, 3, 4, 5].map(num => `
+                                    <button 
+                                        type="button"
+                                        id="btn-${q.id}-${num}"
+                                        onclick="updateAnswer(${q.id}, ${num})"
+                                        class="py-1.5 rounded-xl text-xs font-medium transition-all ${
+                                            val === num 
+                                            ? 'bg-sage-500 text-white shadow-sm' 
+                                            : 'bg-sand-50 text-stone-500 hover:bg-sand-100 hover:text-stone-800'
+                                        }"
+                                    >
+                                        ${num}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                section.innerHTML = `
+                    <div class="flex items-center justify-between gap-3 pb-3 mb-2 border-b border-sand-100">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-2xl bg-sage-50 text-sage-600 flex items-center justify-center shrink-0">
+                                ${area.icon}
+                            </div>
+                            <div>
+                                <h2 class="text-base font-semibold text-stone-800">${areaIdx + 1}. ${area.title}</h2>
+                            </div>
+                        </div>
+                        <span id="section-score-${area.id}" class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-sand-100 text-stone-600">
+                            15 / 25
+                        </span>
+                    </div>
+                    <div>
+                        ${questionsHtml}
+                    </div>
+                `;
+
+                container.appendChild(section);
+            });
+        }
+
+        // =========================================================================
+        // 3. AKTUALIZACE ODPOVĚDI A ŽIVÝ PŘEPOČET
+        // =========================================================================
+        function updateAnswer(questionId, newValue) {
+            const val = parseInt(newValue, 10);
+            answers[questionId] = val;
+
+            // Synchronizace posuvníku
+            const slider = document.getElementById(`slider-${questionId}`);
+            if (slider && parseInt(slider.value, 10) !== val) {
+                slider.value = val;
+            }
+
+            // Aktualizace popisku u otázky
+            const numEl = document.getElementById(`val-num-${questionId}`);
+            const labelEl = document.getElementById(`val-label-${questionId}`);
+            if (numEl) numEl.textContent = val;
+            if (labelEl) labelEl.textContent = SCALE_LABELS[val];
+
+            // Aktualizace tlačítek 1-5 pod posuvníkem
+            for (let n = 1; n <= 5; n++) {
+                const btn = document.getElementById(`btn-${questionId}-${n}`);
+                if (!btn) continue;
+                if (n === val) {
+                    btn.className = 'py-1.5 rounded-xl text-xs font-medium transition-all bg-sage-500 text-white shadow-sm';
+                } else {
+                    btn.className = 'py-1.5 rounded-xl text-xs font-medium transition-all bg-sand-50 text-stone-500 hover:bg-sand-100 hover:text-stone-800';
+                }
+            }
+
+            recalculateAll();
+        }
+
+        // Vrátí slovní hodnocení celkového skóre (20-100)
+        function getOverallEvaluation(total) {
+            if (total >= 85) {
+                return {
+                    band: "9–10 / 10",
+                    title: "Výborný den",
+                    desc: "Vysoká spokojenost, dobrá energie, klid i pocit smyslu.",
+                    color: "#4F7D63",
+                    badgeClass: "bg-sage-50 text-sage-700 border-sage-100"
+                };
+            } else if (total >= 70) {
+                return {
+                    band: "7–8 / 10",
+                    title: "Dobrý, stabilní den",
+                    desc: "Převažují pozitiva, i přes drobné mráčky nebo běžnou únavu.",
+                    color: "#5A8F70",
+                    badgeClass: "bg-sage-50 text-sage-700 border-sage-100"
+                };
+            } else if (total >= 55) {
+                return {
+                    band: "5–6 / 10",
+                    title: "Průměrný nebo rozporuplný den",
+                    desc: "Něco se povedlo, ale jiná oblast tě stáhla dolů.",
+                    color: "#5C7285",
+                    badgeClass: "bg-slatecalm-50 text-slatecalm-600 border-slatecalm-100"
+                };
+            } else if (total >= 40) {
+                return {
+                    band: "3–4 / 10",
+                    title: "Náročný den",
+                    desc: "Převládá vyčerpání, nepohoda nebo těžší emoce; signál zvolnit.",
+                    color: "#C86D51",
+                    badgeClass: "bg-terra-50 text-terra-600 border-terra-100"
+                };
+            } else {
+                return {
+                    band: "1–2 / 10",
+                    title: "Velmi těžký den",
+                    desc: "Pokud se skóre v tomto pásmu drží více dní po sobě, vyplatí se zpozornět a dopřát si větší oporu nebo změnu.",
+                    color: "#B0593E",
+                    badgeClass: "bg-terra-50 text-terra-600 border-terra-100"
+                };
+            }
+        }
+
+        // Vrátí stav pro jednotlivou oblast (5-25)
+        function getAreaStatus(score) {
+            if (score >= 20) {
+                return {
+                    label: "Oblast, která tě dnes podržela",
+                    barColor: "bg-sage-500",
+                    textColor: "text-sage-700",
+                    bgTint: "bg-sage-50"
+                };
+            } else if (score >= 13) {
+                return {
+                    label: "Solidní střed",
+                    barColor: "bg-slatecalm-500",
+                    textColor: "text-slatecalm-600",
+                    bgTint: "bg-slatecalm-50"
+                };
+            } else {
+                return {
+                    label: "Slabé místo dne",
+                    barColor: "bg-terra-500",
+                    textColor: "text-terra-600",
+                    bgTint: "bg-terra-50"
+                };
+            }
+        }
+
+        function getScores() {
+            const areaScores = AREAS.map(area => {
+                return area.questions.reduce((sum, q) => sum + answers[q.id], 0);
+            });
+            const total = areaScores.reduce((a, b) => a + b, 0);
+            // Lineární přepočet 20..100 na 1.0..10.0
+            const exactScaleNum = 1 + ((total - 20) / 80) * 9;
+            const exactScaleStr = exactScaleNum.toFixed(1).replace('.', ',');
+            return { areaScores, total, exactScaleStr };
+        }
+
+        function recalculateAll() {
+            const { areaScores, total, exactScaleStr } = getScores();
+            const evalData = getOverallEvaluation(total);
+
+            // 1. Celkové skóre a mobilní hlavička
+            document.getElementById('total-score').textContent = total;
+            document.getElementById('exact-scale').textContent = exactScaleStr;
+            document.getElementById('mobile-header-score').textContent = `${total} / 100`;
+            document.getElementById('mobile-header-scale').textContent = `${exactScaleStr} / 10`;
+
+            const badge = document.getElementById('band-badge');
+            badge.textContent = evalData.band;
+            badge.className = `text-xs font-semibold px-3 py-1 rounded-full border ${evalData.badgeClass}`;
+
+            document.getElementById('band-title').textContent = evalData.title;
+            document.getElementById('band-desc').textContent = evalData.desc;
+
+            // Kruhový SVG progress (obvod = 2 * PI * 52 ≈ 326.72)
+            const circumference = 326.72;
+            const ratio = (total - 20) / 80; // 0 až 1
+            // Aby i při 20 bodech byl vidět drobný začátek (5%)
+            const visualRatio = Math.max(0.05, ratio);
+            const offset = circumference * (1 - visualRatio);
+            const ring = document.getElementById('score-ring');
+            ring.style.strokeDashoffset = offset;
+            ring.style.stroke = evalData.color;
+
+            // 2. Rozpad podle 4 oblastí
+            const breakdownEl = document.getElementById('areas-breakdown');
+            breakdownEl.innerHTML = '';
+
+            AREAS.forEach((area, idx) => {
+                const score = areaScores[idx];
+                const status = getAreaStatus(score);
+                const percent = (score / 25) * 100;
+
+                // Aktualizace štítku v levém sloupci
+                const secBadge = document.getElementById(`section-score-${area.id}`);
+                if (secBadge) secBadge.textContent = `${score} / 25`;
+
+                const item = document.createElement('div');
+                item.innerHTML = `
+                    <div class="flex items-center justify-between text-sm mb-1">
+                        <span class="font-medium text-stone-700">${area.title}</span>
+                        <span class="font-semibold text-stone-800">${score} <span class="text-xs font-normal text-stone-400">/ 25</span></span>
+                    </div>
+                    <div class="w-full h-2.5 bg-sand-100 rounded-full overflow-hidden mb-1.5">
+                        <div class="h-full rounded-full ${status.barColor} smooth-transition" style="width: ${percent}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium ${status.textColor}">${status.label}</span>
+                    </div>
+                `;
+                breakdownEl.appendChild(item);
+            });
+
+            // 3. Aktualizace pavoučího (radarového) grafu
+            updateRadarChart(areaScores);
+        }
+
+        function updateRadarChart(areaScores) {
+            // Střed (130, 110), max poloměr 80
+            // 0: Tělo (nahoru: 0, -1)
+            // 1: Emoce (vpravo: +1, 0)
+            // 2: Smysl (dolů: 0, +1)
+            // 3: Vztahy (vlevo: -1, 0)
+            const cx = 130;
+            const cy = 110;
+            const maxR = 80;
+
+            const dirs = [
+                { dx: 0, dy: -1 },
+                { dx: 1, dy: 0 },
+                { dx: 0, dy: 1 },
+                { dx: -1, dy: 0 }
+            ];
+
+            const points = areaScores.map((score, i) => {
+                // Rozsah 5..25 mapujeme na poloměr 16..80 (odpovídá 20%..100%)
+                const r = (score / 25) * maxR;
+                const x = cx + dirs[i].dx * r;
+                const y = cy + dirs[i].dy * r;
+                return { x, y };
+            });
+
+            const polygonStr = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+            document.getElementById('radar-polygon').setAttribute('points', polygonStr);
+
+            points.forEach((p, i) => {
+                const dot = document.getElementById(`radar-dot-${i}`);
+                if (dot) {
+                    dot.setAttribute('cx', p.x.toFixed(1));
+                    dot.setAttribute('cy', p.y.toFixed(1));
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. AKCE: Kopírování, Uložení do localStorage, Reset
+        // =========================================================================
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2600);
+        }
+
+        function getFormattedDate() {
+            const now = new Date();
+            return now.toLocaleDateString('cs-CZ', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        function getShortDate() {
+            const now = new Date();
+            return now.toLocaleDateString('cs-CZ', {
+                day: 'numeric',
+                month: 'numeric',
+                year: 'numeric'
+            });
+        }
+
+        function copySummary() {
+            const { areaScores, total, exactScaleStr } = getScores();
+            const evalData = getOverallEvaluation(total);
+            const note = document.getElementById('daily-note').value.trim();
+
+            let text = `Denní kalkulačka spokojenosti (${getShortDate()})\n`;
+            text += `Celkové skóre: ${total} / 100 bodů (${exactScaleStr} / 10 – ${evalData.title})\n\n`;
+            text += `Rozpad podle oblastí:\n`;
+            AREAS.forEach((area, idx) => {
+                const s = areaScores[idx];
+                text += `• ${area.title}: ${s} / 25 (${getAreaStatus(s).label})\n`;
+            });
+            if (note) {
+                text += `\nPoznámka: ${note}`;
+            }
+
+            // Bezpečné kopírování do schránky i v iFrame prostředí
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = text;
+            tempTextArea.style.position = 'fixed';
+            tempTextArea.style.left = '-9999px';
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+                const btnText = document.getElementById('copy-btn-text');
+                const originalText = btnText.textContent;
+                btnText.textContent = 'Zkopírováno';
+                showToast('Souhrn zkopírován do schránky');
+                setTimeout(() => {
+                    btnText.textContent = originalText;
+                }, 2000);
+            } catch (err) {
+                showToast('Nepodařilo se zkopírovat text');
+            } finally {
+                document.body.removeChild(tempTextArea);
+            }
+        }
+
+        function loadHistory() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveToday() {
+            const { areaScores, total, exactScaleStr } = getScores();
+            const evalData = getOverallEvaluation(total);
+            const note = document.getElementById('daily-note').value.trim();
+
+            const entry = {
+                id: Date.now(),
+                date: getShortDate(),
+                time: new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' }),
+                total,
+                exactScaleStr,
+                bandTitle: evalData.title,
+                areaScores,
+                note
+            };
+
+            const history = loadHistory();
+            history.unshift(entry);
+            // Uchováme maximálně posledních 30 záznamů
+            const trimmed = history.slice(0, 30);
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+                renderHistory();
+                showToast('Dnešní záznam byl uložen');
+            } catch (e) {
+                showToast('Nepodařilo se uložit do prohlížeče');
+            }
+        }
+
+        function deleteHistoryItem(id) {
+            const history = loadHistory().filter(item => item.id !== id);
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+                renderHistory();
+                showToast('Záznam byl smazán');
+            } catch (e) {
+                showToast('Chyba při mazání záznamu');
+            }
+        }
+
+        function renderHistory() {
+            const history = loadHistory();
+            const listEl = document.getElementById('history-list');
+            const countEl = document.getElementById('history-count');
+
+            const countLabel = history.length === 1 ? '1 záznam' : (history.length >= 2 && history.length <= 4 ? `${history.length} záznamy` : `${history.length} záznamů`);
+            countEl.textContent = countLabel;
+
+            if (history.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-6 px-3 rounded-2xl bg-sand-50 border border-dashed border-sand-200">
+                        <p class="text-xs text-stone-400">Zatím nemáš uložený žádný den. Klikni na „Uložit dnešek“ pro přidání prvního záznamu.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = history.map(item => {
+                const evalData = getOverallEvaluation(item.total);
+                return `
+                    <div class="p-3.5 rounded-2xl bg-sand-50/70 border border-sand-200/80 hover:border-sand-300 transition-colors">
+                        <div class="flex items-start justify-between gap-2 mb-1.5">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-semibold text-stone-700">${item.date}</span>
+                                    <span class="text-[11px] text-stone-400">${item.time || ''}</span>
+                                </div>
+                                <span class="text-xs text-stone-500">${item.bandTitle}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-xl border ${evalData.badgeClass}">
+                                    ${item.total} b. (${item.exactScaleStr}/10)
+                                </span>
+                                <button onclick="deleteHistoryItem(${item.id})" class="p-1 text-stone-400 hover:text-terra-600 rounded-lg hover:bg-terra-50 transition-colors" title="Smazat záznam" aria-label="Smazat záznam">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 text-[11px] text-stone-500">
+                            <span class="px-2 py-0.5 rounded-md bg-white border border-sand-200">Tělo: <strong>${item.areaScores[0]}</strong></span>
+                            <span class="px-2 py-0.5 rounded-md bg-white border border-sand-200">Emoce: <strong>${item.areaScores[1]}</strong></span>
+                            <span class="px-2 py-0.5 rounded-md bg-white border border-sand-200">Smysl: <strong>${item.areaScores[2]}</strong></span>
+                            <span class="px-2 py-0.5 rounded-md bg-white border border-sand-200">Vztahy: <strong>${item.areaScores[3]}</strong></span>
+                        </div>
+                        ${item.note ? `<p class="mt-2 text-xs text-stone-600 italic border-l-2 border-sand-300 pl-2.5 break-words">${escapeHtml(item.note)}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function resetSliders() {
+            for (let i = 1; i <= 20; i++) {
+                answers[i] = 3;
+            }
+            document.getElementById('daily-note').value = '';
+            renderQuestions();
+            recalculateAll();
+            showToast('Posuvníky byly vráceny na výchozí hodnotu 3');
+        }
+
+        // =========================================================================
+        // 5. INICIALIZACE
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('current-date').textContent = getFormattedDate();
+            renderQuestions();
+            recalculateAll();
+            renderHistory();
+        });
+    </script>
+</body>
+</html>
